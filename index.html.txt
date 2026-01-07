@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>WishComeTrue.com</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #6a11cb, #2575fc);
+    color: white;
+    text-align: center;
+    padding: 20px;
+}
+
+.container {
+    background: white;
+    color: black;
+    max-width: 700px;
+    margin: auto;
+    padding: 25px;
+    border-radius: 12px;
+}
+
+input, button {
+    width: 90%;
+    padding: 12px;
+    margin: 10px;
+}
+
+button {
+    background: #6a11cb;
+    color: white;
+    border: none;
+    cursor: pointer;
+    border-radius: 6px;
+}
+
+button:hover {
+    background: #2575fc;
+}
+
+.plan {
+    text-align: left;
+    margin-top: 20px;
+}
+
+.points {
+    font-size: 18px;
+    margin-top: 15px;
+    color: green;
+}
+
+.quote {
+    font-style: italic;
+    margin-top: 15px;
+    color: #444;
+}
+</style>
+</head>
+
+<body>
+
+<h1>✨ WishComeTrue.com ✨</h1>
+<p>Turn wishes into habits. Habits into success.</p>
+
+<div class="container">
+
+    <div class="quote" id="quote"></div>
+
+    <input id="wish" placeholder="Enter your wish (e.g. 8 abs, 100/100 in Maths)">
+    <input id="days" type="number" placeholder="Timeline (in days)">
+    <button onclick="generatePlan()">Generate My Plan</button>
+
+    <div class="plan" id="output"></div>
+
+    <div class="points" id="points">Points: 0 | Streak: 0 🔥</div>
+
+    <button onclick="completeTask()">✔ Complete Today's Goal</button>
+    <button onclick="recoverStreak()">🔥 Recover Streak (50 points)</button>
+
+    <br><br>
+
+    <audio id="bgMusic" loop></audio>
+    <button onclick="toggleMusic()">🎵 Music On / Off</button>
+    <br>
+    Volume:
+    <input type="range" min="0" max="1" step="0.05" onchange="setVolume(this.value)">
+
+</div>
+
+<script>
+let music = document.getElementById("bgMusic");
+let musicPlaying = false;
+
+// ---------- DAILY MOTIVATIONAL QUOTE ----------
+window.onload = function () {
+    const dailyQuotes = [
+        "Discipline today creates freedom tomorrow.",
+        "Consistency beats motivation.",
+        "Small daily actions create big futures.",
+        "Your goal needs action, not excuses.",
+        "Success is built quietly every day."
+    ];
+
+    const today = new Date().toDateString();
+    const savedDate = localStorage.getItem("quoteDate");
+    const savedQuote = localStorage.getItem("dailyQuote");
+    const quoteBox = document.getElementById("quote");
+
+    if (savedDate === today && savedQuote) {
+        quoteBox.innerText = savedQuote;
+    } else {
+        const newQuote =
+            dailyQuotes[Math.floor(Math.random() * dailyQuotes.length)];
+        quoteBox.innerText = newQuote;
+        localStorage.setItem("quoteDate", today);
+        localStorage.setItem("dailyQuote", newQuote);
+    }
+
+    let streak = localStorage.getItem("streak") || 0;
+    let points = localStorage.getItem("points") || 0;
+    document.getElementById("points").innerText =
+        `Points: ${points} | Streak: ${streak} 🔥`;
+};
+
+// ---------- PLAN + MUSIC ----------
+function generatePlan() {
+    let wish = document.getElementById("wish").value.toLowerCase();
+    let days = parseInt(document.getElementById("days").value);
+    let output = document.getElementById("output");
+
+    if (!wish || !days) {
+        output.innerHTML = "⚠ Please enter both wish and timeline.";
+        return;
+    }
+
+    setMusic(wish);
+
+    if (wish.includes("abs") && days < 90) {
+        output.innerHTML = `
+        <b>⚠ Reality Check</b><br>
+        Visible abs need time & consistency (90–180 days).
+        <ul>
+            <li>Core workouts 4–5 days/week</li>
+            <li>Light cardio</li>
+            <li>Home food & hydration</li>
+            <li>Proper sleep</li>
+        </ul>`;
+        return;
+    }
+
+    if (wish.includes("math")) {
+        output.innerHTML = `
+        <b>📘 Study Plan</b>
+        <ul>
+            <li>2 hours daily practice</li>
+            <li>NCERT first</li>
+            <li>Weekly revision</li>
+            <li>Monthly mock tests</li>
+        </ul>`;
+        return;
+    }
+
+    output.innerHTML = `
+    <b>🎯 General Plan</b>
+    <ul>
+        <li>Break goal into weekly targets</li>
+        <li>Track daily progress</li>
+        <li>Review every 7 days</li>
+    </ul>`;
+}
+
+// ---------- DAILY STREAK + POINTS ----------
+function completeTask() {
+    const today = new Date().toDateString();
+    let lastDate = localStorage.getItem("lastCompletedDate");
+    let streak = parseInt(localStorage.getItem("streak")) || 0;
+    let points = parseInt(localStorage.getItem("points")) || 0;
+
+    if (lastDate === today) {
+        alert("You already completed today's goal 👍");
+        return;
+    }
+
+    if (lastDate) {
+        const yesterday = new Date();
+        yesterday.setDate(yesterday.getDate() - 1);
+
+        if (new Date(lastDate).toDateString() === yesterday.toDateString()) {
+            streak += 1;
+        } else {
+            localStorage.setItem("brokenStreak", streak);
+            localStorage.setItem("recovered", "false");
+            streak = 1;
+        }
+    } else {
+        streak = 1;
+    }
+
+    points += 10;
+
+    localStorage.setItem("lastCompletedDate", today);
+    localStorage.setItem("streak", streak);
+    localStorage.setItem("points", points);
+
+    document.getElementById("points").innerText =
+        `Points: ${points} | Streak: ${streak} 🔥`;
+}
+
+// ---------- STREAK RECOVERY ----------
+function recoverStreak() {
+    let points = parseInt(localStorage.getItem("points")) || 0;
+    let brokenStreak = parseInt(localStorage.getItem("brokenStreak")) || 0;
+    let recovered = localStorage.getItem("recovered") === "true";
+
+    if (recovered) {
+        alert("Streak already recovered once 👍");
+        return;
+    }
+
+    if (points < 50) {
+        alert("Not enough points ❌");
+        return;
+    }
+
+    if (brokenStreak === 0) {
+        alert("No broken streak to recover");
+        return;
+    }
+
+    points -= 50;
+    localStorage.setItem("points", points);
+    localStorage.setItem("streak", brokenStreak);
+    localStorage.setItem("recovered", "true");
+
+    document.getElementById("points").innerText =
+        `Points: ${points} | Streak: ${brokenStreak} 🔥`;
+
+    alert("🔥 Streak recovered successfully!");
+}
+
+// ---------- MUSIC ----------
+function setMusic(goal) {
+    if (goal.includes("math") || goal.includes("study")) {
+        music.src = "study.mp3";
+    } else if (goal.includes("abs") || goal.includes("fitness")) {
+        music.src = "fitness.mp3";
+    } else {
+        music.src = "general.mp3";
+    }
+    if (musicPlaying) music.play();
+}
+
+function toggleMusic() {
+    if (!musicPlaying) {
+        music.play();
+        musicPlaying = true;
+    } else {
+        music.pause();
+        musicPlaying = false;
+    }
+}
+
+function setVolume(value) {
+    music.volume = value;
+}
+</script>
+
+</body>
+</html>
